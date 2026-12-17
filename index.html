@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>МДК 02.01 — тест-тренажёр</title>
+    <style>
+        :root{--bg:#f4f6fb;--card:#fff;--text:#1c2333;--muted:#6b7488;--accent:#2f6fed;--accent2:#1b4fd1;--ok:#1a9e5c;--bad:#d63b3b;--border:#e3e8f2;--shadow:0 8px 24px rgba(20,40,90,.08)}
+        *{box-sizing:border-box}
+        body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+        .wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+        header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+        h1{font-size:20px;margin:0}
+        .sub{color:var(--muted);font-size:13px}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:22px}
+        .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff;transition:.15s}
+        .btn:hover{background:var(--accent2)}
+        .btn.secondary{background:#eef2fb;color:var(--text);border:1px solid var(--border)}
+        .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+        .btn:disabled{opacity:.5;cursor:not-allowed}
+        .progress{height:8px;background:#e8edf8;border-radius:99px;overflow:hidden;margin:14px 0 6px}
+        .progress>i{display:block;height:100%;background:var(--accent);width:0;transition:.25s}
+        .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+        .question{font-size:17px;font-weight:600;margin:18px 0 16px}
+        .options{display:flex;flex-direction:column;gap:10px}
+        .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border:1.5px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;font-size:15px;transition:.12s}
+        .opt:hover{border-color:#b9c8ee;background:#f8faff}
+        .opt.sel{border-color:var(--accent);background:#eef4ff}
+        .opt.correct{border-color:var(--ok);background:#e9f8f0}
+        .opt.wrong{border-color:var(--bad);background:#fdeeee}
+        .opt .letter{flex:0 0 28px;height:28px;border-radius:8px;background:#eef2fb;color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+        .opt.sel .letter{background:var(--accent);color:#fff}
+        .opt.correct .letter{background:var(--ok);color:#fff}
+        .opt.wrong .letter{background:var(--bad);color:#fff}
+        .nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+        .result-score{font-size:40px;font-weight:800;margin:6px 0}
+        .history-item{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+        .history-item .date{font-size:13px;color:var(--muted)}
+        .review-q{padding:14px 0;border-bottom:1px solid var(--border)}
+        .review-q:last-child{border-bottom:0}
+        .review-q .qtext{font-weight:600;margin-bottom:8px}
+        .review-q .ans{font-size:14px;margin:4px 0}
+        .review-q .ans.wrong{color:var(--bad)}
+        .review-q .ans.correct{color:var(--ok)}
+        .hidden{display:none}
+        .brand{display:flex;align-items:center;gap:10px}
+        .logo{width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+        .center{text-align:center}
+        .small{font-size:13px;color:var(--muted)}
+        @media(max-width:560px){.question{font-size:16px}.result-score{font-size:32px}}
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div class="brand">
+            <div class="logo">М</div>
+            <div>
+                <h1>МДК 02.01 — тест-тренажёр</h1>
+                <div class="sub">Все вопросы • перемешивание при каждом заходе</div>
+            </div>
+        </div>
+        <button class="btn ghost" id="btnHistory">Архив</button>
+    </header>
+
+    <section id="screenStart" class="card center">
+        <h2 style="margin-top:0">Готовы начать?</h2>
+        <p class="small">
+            В базе <b id="bankCount"></b> вопросов.<br>
+            При каждом заходе вопросы и варианты ответов перемешиваются,<br>
+            в попытку попадает до 100 вопросов (случайная сотня из банка).
+        </p>
+        <button class="btn" id="btnStart" style="margin-top:10px">Начать тест</button>
+    </section>
+
+    <section id="screenQuiz" class="card hidden">
+        <div class="progress"><i id="progressBar"></i></div>
+        <div class="meta"><span id="qCounter"></span><span id="qAnswered"></span></div>
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsBox"></div>
+        <div class="nav">
+            <button class="btn secondary" id="btnPrev">← Назад</button>
+            <button class="btn" id="btnNext">Далее →</button>
+        </div>
+    </section>
+
+    <section id="screenResult" class="card hidden">
+        <div class="center">
+            <div class="small">Результат захода</div>
+            <div class="result-score" id="resScore">0%</div>
+            <div id="resDetail" class="small"></div>
+            <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                <button class="btn" id="btnReview">Разобрать ошибки</button>
+                <button class="btn secondary" id="btnRestart">Пройти ещё раз</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="screenReview" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h2 style="margin:0">Разбор ошибок</h2>
+            <button class="btn secondary" id="btnBackResult">К результату</button>
+        </div>
+        <div id="reviewBox" style="margin-top:12px"></div>
+    </section>
+
+    <section id="screenHistory" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h2 style="margin:0">Архив попыток</h2>
+            <div style="display:flex;gap:10px">
+                <button class="btn ghost" id="btnClearHistory">Очистить</button>
+                <button class="btn secondary" id="btnCloseHistory">Назад</button>
+            </div>
+        </div>
+        <div id="historyBox" style="margin-top:12px"></div>
+    </section>
+</div>
+
+<!-- ВНЕШНИЙ ФАЙЛ С ВОПРОСАМИ -->
+<script src="questions.js"></script>
+
+<script>
+    /* ===== ОСНОВНАЯ ЛОГИКА (без вопросов) ===== */
+    const BANK = window.QUESTIONS_BANK || [];
+    const HISTORY_KEY = 'mdk0201_history';
+    const QUIZ_SIZE = 100;
+
+    const $ = id => document.getElementById(id);
+    const screens = {
+        start: $('screenStart'), quiz: $('screenQuiz'), result: $('screenResult'),
+        review: $('screenReview'), history: $('screenHistory')
+    };
+    function show(name){
+        Object.values(screens).forEach(s=>s.classList.add('hidden'));
+        screens[name].classList.remove('hidden');
+    }
+    function shuffle(arr){
+        const a = arr.slice();
+        for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+        return a;
+    }
+
+    // Состояние захода
+    let state = null;
+
+    $('bankCount').textContent = BANK.length;
+
+    $('btnStart').onclick = startQuiz;
+    $('btnRestart').onclick = startQuiz;
+    $('btnHistory').onclick = () => { renderHistory(); show('history'); };
+    $('btnCloseHistory').onclick = () => show('start');
+    $('btnClearHistory').onclick = () => { localStorage.removeItem(HISTORY_KEY); renderHistory(); };
+    $('btnReview').onclick = () => { renderReview(); show('review'); };
+    $('btnBackResult').onclick = () => show('result');
+    $('btnPrev').onclick = () => { if(state && state.idx>0){ state.idx--; renderQuestion(); } };
+    $('btnNext').onclick = nextQuestion;
+
+    function startQuiz(){
+        // Перемешиваем весь банк и берём до 100 вопросов
+        const picked = shuffle(BANK).slice(0, QUIZ_SIZE);
+        // Для каждого вопроса перемешиваем варианты и запоминаем новый индекс правильного
+        const quiz = picked.map(item=>{
+            const order = shuffle(item.o.map((_,i)=>i));
+            const options = order.map(i=>item.o[i]);
+            const correct = order.indexOf(item.c);
+            return { q:item.q, o:options, c:correct, picked:null };
+        });
+        state = { quiz, idx:0, finished:false };
+        show('quiz');
+        renderQuestion();
+    }
+
+    function renderQuestion(){
+        const {quiz, idx} = state;
+        const cur = quiz[idx];
+        $('progressBar').style.width = ((idx)/quiz.length*100) + '%';
+        $('qCounter').textContent = `Вопрос ${idx+1} из ${quiz.length}`;
+        const answered = quiz.filter(x=>x.picked!==null).length;
+        $('qAnswered').textContent = `Отвечено: ${answered}`;
+        $('questionText').textContent = cur.q;
+
+        const box = $('optionsBox');
+        box.innerHTML = '';
+        const letters = ['A','B','C','D','E','F'];
+        cur.o.forEach((text, i)=>{
+            const div = document.createElement('div');
+            div.className = 'opt' + (cur.picked===i ? ' sel' : '');
+            div.innerHTML = `<div class="letter">${letters[i]||i+1}</div><div>${text}</div>`;
+            div.onclick = ()=>{
+                cur.picked = i;
+                renderQuestion();
+            };
+            box.appendChild(div);
+        });
+
+        $('btnPrev').disabled = idx === 0;
+        $('btnNext').textContent = (idx === quiz.length-1) ? 'Завершить' : 'Далее →';
+    }
+
+    function nextQuestion(){
+        if(!state) return;
+        const {quiz, idx} = state;
+        if(idx < quiz.length-1){
+            state.idx++;
+            renderQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz(){
+        const quiz = state.quiz;
+        let correct = 0;
+        quiz.forEach(q=>{ if(q.picked === q.c) correct++; });
+        const total = quiz.length;
+        const percent = total ? Math.round(correct/total*100) : 0;
+
+        $('resScore').textContent = percent + '%';
+        $('resDetail').textContent = `Правильно ${correct} из ${total}. Неправильных/пропущенных: ${total-correct}.`;
+
+        // Сохраняем в архив
+        const record = {
+            date: new Date().toISOString(),
+            correct, total, percent,
+            items: quiz.map(q=>({
+                q:q.q, o:q.o, c:q.c, picked:q.picked
+            }))
+        };
+        const hist = loadHistory();
+        hist.unshift(record);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(hist.slice(0, 50)));
+
+        show('result');
+    }
+
+    function loadHistory(){
+        try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+        catch(e){ return []; }
+    }
+
+    function renderReview(){
+        const last = loadHistory()[0];
+        const box = $('reviewBox');
+        if(!last){ box.textContent = 'Нет данных.'; return; }
+        const letters = ['A','B','C','D','E','F'];
+        const wrong = last.items.filter(x=>x.picked !== x.c);
+        if(!wrong.length){ box.textContent = 'Ошибок нет — отличный результат!'; return; }
+        box.innerHTML = wrong.map(item=>{
+            const pickedText = item.picked===null ? '— (не отвечено)' : `${letters[item.picked]}) ${item.o[item.picked]}`;
+            const correctText = `${letters[item.c]}) ${item.o[item.c]}`;
+            return `<div class="review-q">
+      <div class="qtext">${item.q}</div>
+      <div class="ans wrong">Ваш ответ: ${pickedText}</div>
+      <div class="ans correct">Правильный ответ: ${correctText}</div>
+    </div>`;
+        }).join('');
+    }
+
+    function renderHistory(){
+        const hist = loadHistory();
+        const box = $('historyBox');
+        if(!hist.length){ box.textContent = 'Пока нет попыток.'; return; }
+        box.innerHTML = hist.map((r, i)=>{
+            const d = new Date(r.date);
+            const dt = d.toLocaleString('ru-RU');
+            return `<div class="history-item">
+      <div>
+        <div><b>${r.percent}%</b> — ${r.correct} из ${r.total}</div>
+        <div class="date">${dt}</div>
+      </div>
+      <button class="btn secondary" data-i="${i}">Разбор</button>
+    </div>`;
+        }).join('');
+        box.querySelectorAll('button[data-i]').forEach(btn=>{
+            btn.onclick = ()=>{
+                const i = +btn.dataset.i;
+                showAttemptReview(hist[i]);
+            };
+        });
+    }
+
+    function showAttemptReview(rec){
+        const letters = ['A','B','C','D','E','F'];
+        const wrong = rec.items.filter(x=>x.picked !== x.c);
+        const box = $('reviewBox');
+        if(!wrong.length){ box.textContent = 'Ошибок нет — отличный результат!'; }
+        else {
+            box.innerHTML = wrong.map(item=>{
+                const pickedText = item.picked===null ? '— (не отвечено)' : `${letters[item.picked]}) ${item.o[item.picked]}`;
+                const correctText = `${letters[item.c]}) ${item.o[item.c]}`;
+                return `<div class="review-q">
+        <div class="qtext">${item.q}</div>
+        <div class="ans wrong">Ваш ответ: ${pickedText}</div>
+        <div class="ans correct">Правильный ответ: ${correctText}</div>
+      </div>`;
+            }).join('');
+        }
+        show('review');
+    }
+</script>
+</body>
+</html>
